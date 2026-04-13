@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Smart Game 📱</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Comic Sans MS', cursive;
+  background: linear-gradient(135deg,#a1c4fd,#c2e9fb);
+}
+
+.container {
+  max-width: 420px;
+  margin: auto;
+  padding: 15px;
+}
+
+.card {
+  background: white;
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+}
+
+/* Header */
+h2 {
+  text-align: center;
+  margin: 10px 0;
+}
+
+/* Buttons */
+button {
+  padding: 12px;
+  margin: 5px;
+  border-radius: 12px;
+  border: none;
+  font-size: 16px;
+  cursor: pointer;
+  min-width: 60px;
+}
+
+/* Mode + difficulty */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Question */
+.question {
+  font-size: 32px;
+  text-align: center;
+  margin: 25px 0;
+}
+
+/* Input */
+.input-area {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding-top: 10px;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  font-size: 20px;
+  border-radius: 12px;
+  border: 2px solid #ccc;
+  text-align: center;
+}
+
+/* Stats */
+.stats {
+  text-align: center;
+  font-size: 14px;
+  margin-top: 10px;
+}
+
+/* Leaderboard */
+ol {
+  padding-left: 20px;
+}
+
+/* Colors */
+.correct { color: green; }
+.wrong { color: red; }
+
+/* Mobile tweaks */
+@media (max-width: 480px) {
+  .question { font-size: 36px; }
+  button { flex: 1; font-size: 18px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <div class="card">
+
+    <h2>Math Smart 🎮</h2>
+
+    <!-- Difficulty -->
+    <div class="controls">
+      <button onclick="setDifficulty('easy')">Easy</button>
+      <button onclick="setDifficulty('medium')">Medium</button>
+      <button onclick="setDifficulty('hard')">Hard</button>
+    </div>
+
+    <!-- Mode -->
+    <div class="controls">
+      <button onclick="setMode('add')">➕</button>
+      <button onclick="setMode('sub')">➖</button>
+      <button onclick="setMode('mul')">✖</button>
+    </div>
+
+    <div style="text-align:center; margin-top:10px;">
+      ⏱ <span id="time">05:00</span> |
+      Score: <span id="score">0</span>
+    </div>
+
+    <div class="question" id="question"></div>
+
+    <div class="input-area">
+      <input id="answer" type="number" placeholder="Type answer..." />
+      <button style="width:100%;" onclick="submitAnswer()">Submit</button>
+    </div>
+
+    <!-- Analytics -->
+    <div class="stats">
+      Accuracy: <span id="accuracy">0%</span> |
+      Avg Speed: <span id="speed">0s</span>
+    </div>
+
+    <!-- Leaderboard -->
+    <h3>🏆 Top Scores</h3>
+    <ol id="leaderboard"></ol>
+
+  </div>
+</div>
+
+<script>
+let num1, num2, correctAnswer;
+let score = 0, attempts = 0, correctCount = 0;
+let totalTime = 300;
+let mode = 'add', difficulty = 'easy';
+let startTime, responseTimes = [];
+
+const leaderboardKey = "math_leaderboard";
+
+/* Difficulty */
+function setDifficulty(level){ difficulty = level; }
+function getRange(){
+  return difficulty==='easy'?10: difficulty==='medium'?30:100;
+}
+
+/* Question */
+function generateQuestion(){
+  let range = getRange();
+  num1 = Math.floor(Math.random()*range);
+  num2 = Math.floor(Math.random()*range);
+
+  if(mode==='add') correctAnswer=num1+num2;
+  if(mode==='sub') correctAnswer=num1-num2;
+  if(mode==='mul') correctAnswer=num1*num2;
+
+  let sym = mode==='add'?'+':mode==='sub'?'−':'×';
+
+  document.getElementById("question").innerText=`${num1} ${sym} ${num2}`;
+  document.getElementById("answer").value="";
+  startTime = Date.now();
+}
+
+/* Answer */
+function submitAnswer(){
+  let ans = parseInt(document.getElementById("answer").value);
+  attempts++;
+
+  let t = (Date.now()-startTime)/1000;
+  responseTimes.push(t);
+
+  if(ans===correctAnswer){
+    score++; correctCount++;
+  }
+
+  document.getElementById("score").innerText=score;
+  updateAnalytics();
+  setTimeout(generateQuestion,200);
+}
+
+/* Analytics */
+function updateAnalytics(){
+  let acc = attempts?((correctCount/attempts)*100).toFixed(1):0;
+  let spd = responseTimes.length?
+    (responseTimes.reduce((a,b)=>a+b,0)/responseTimes.length).toFixed(2):0;
+
+  document.getElementById("accuracy").innerText=acc+"%";
+  document.getElementById("speed").innerText=spd+"s";
+}
+
+/* Timer */
+function startTimer(){
+  let t=setInterval(()=>{
+    totalTime--;
+
+    let m=Math.floor(totalTime/60);
+    let s=totalTime%60;
+
+    document.getElementById("time").innerText=
+      `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+
+    if(totalTime<=0){
+      clearInterval(t);
+      saveScore();
+      alert(`Score: ${score}`);
+      location.reload();
+    }
+  },1000);
+}
+
+/* Leaderboard */
+function saveScore(){
+  let data=JSON.parse(localStorage.getItem(leaderboardKey))||[];
+  data.push({score});
+  data.sort((a,b)=>b.score-a.score);
+  data=data.slice(0,5);
+  localStorage.setItem(leaderboardKey,JSON.stringify(data));
+}
+
+function loadLeaderboard(){
+  let data=JSON.parse(localStorage.getItem(leaderboardKey))||[];
+  let list=document.getElementById("leaderboard");
+  list.innerHTML="";
+  data.forEach(d=>{
+    let li=document.createElement("li");
+    li.innerText=`Score: ${d.score}`;
+    list.appendChild(li);
+  });
+}
+
+/* Mode */
+function setMode(m){ mode=m; generateQuestion(); }
+
+/* Enter key */
+document.getElementById("answer").addEventListener("keypress",e=>{
+  if(e.key==="Enter") submitAnswer();
+});
+
+/* Init */
+loadLeaderboard();
+generateQuestion();
+startTimer();
+</script>
+
+</body>
+</html>
